@@ -18,8 +18,8 @@ from dataclasses import dataclass, field
 from django.db import transaction
 
 from apps.organizations.models import TeamMembership
-from apps.packs.models import LibraryPack
-from apps.threat_models.models import ThreatModel, ThreatModelLibraryPack
+from apps.packs.auto_connect import connect_default_packs
+from apps.threat_models.models import ThreatModel
 
 from ..import_hints import custom_properties_warning, with_hint
 from ..passthrough import keep_document_level
@@ -203,15 +203,8 @@ def import_document(document, organization, user):
         )
         context.count("threat_model")
 
-        # Every installed pack is connected, as the create API does, so the
-        # imported components can generate threats.
-        ThreatModelLibraryPack.objects.bulk_create(
-            [
-                ThreatModelLibraryPack(threat_model=threat_model, library_pack=pack)
-                for pack in LibraryPack.objects.all()
-            ],
-            ignore_conflicts=True,
-        )
+        # Connect only the packs allowed on every new model, as the create API does.
+        connect_default_packs(threat_model)
 
         blueprints = document.get("blueprints") or []
         if not blueprints:

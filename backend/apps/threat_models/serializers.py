@@ -19,7 +19,6 @@ from .models import (
     OutOfScopeItem,
     ThreatModel,
     ThreatModelFramework,
-    ThreatModelLibraryPack,
     ThreatModelReferenceImage,
     ThreatModelRelationship,
     ThreatModelReview,
@@ -1581,17 +1580,10 @@ class ThreatModelCreateSerializer(serializers.ModelSerializer):
                 ThreatModelRelationship.RelationType.RELATED_TO,
             )
 
-        # Auto-connect all imported packs
-        from apps.packs.models import LibraryPack
+        # Connect only the packs allowed on every new model (settings.PACK_AUTO_CONNECT_SLUGS).
+        from apps.packs.auto_connect import connect_default_packs
 
-        imported_packs = LibraryPack.objects.all()
-        ThreatModelLibraryPack.objects.bulk_create(
-            [
-                ThreatModelLibraryPack(threat_model=threat_model, library_pack=pack)
-                for pack in imported_packs
-            ],
-            ignore_conflicts=True,
-        )
+        connect_default_packs(threat_model)
 
         return threat_model
 
