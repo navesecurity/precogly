@@ -466,6 +466,29 @@ def _serialize_countermeasure(cm):
     }
 
 
+def _dismissal_fields(threat):
+    """Triage and dismissal fields carried on every threat row so the exports can mark dismissed rows."""
+    return {
+        "triage_status": threat.triage_status,
+        "is_dismissed": bool(getattr(threat, "is_dismissed", False)),
+        "dismissal_reason": getattr(threat, "dismissal_reason", "") or "",
+    }
+
+
+def _triaged_detail(threat):
+    """Name, description, STRIDE, taxonomy and severities of a triaged threat, as the active rows carry them."""
+    return {
+        "threat_description": threat.threat_description
+        or (threat.threat_library.description if threat.threat_library else None),
+        "stride_category": _get_stride_category(threat),
+        "taxonomy_entries": _get_taxonomy_entries(threat),
+        "inherent_severity": threat.inherent_severity,
+        "residual_severity": threat.residual_severity,
+        "status": threat.status,
+        **_dismissal_fields(threat),
+    }
+
+
 def _build_threat_analysis(component_ids, dataflow_ids):
     """Build threat analysis section with STRIDE summary and detailed threats."""
     from django.db.models import Prefetch
@@ -554,6 +577,7 @@ def _build_threat_analysis(component_ids, dataflow_ids):
                     _serialize_countermeasure(link.countermeasure)
                     for link in threat.countermeasure_links.all()
                 ],
+                **_dismissal_fields(threat),
             }
         )
 
@@ -581,6 +605,7 @@ def _build_threat_analysis(component_ids, dataflow_ids):
                     _serialize_countermeasure(link.countermeasure)
                     for link in threat.countermeasure_links.all()
                 ],
+                **_dismissal_fields(threat),
             }
         )
 
@@ -596,6 +621,7 @@ def _build_threat_analysis(component_ids, dataflow_ids):
                 "component_name": threat.component.name if threat.component else None,
                 "triage_status": threat.triage_status,
                 "decision_rationale": threat.decision_rationale,
+                **_triaged_detail(threat),
             }
         )
     for threat in triaged_flow_threats:
@@ -608,6 +634,7 @@ def _build_threat_analysis(component_ids, dataflow_ids):
                 "flow_label": threat.data_flow.label if threat.data_flow else None,
                 "triage_status": threat.triage_status,
                 "decision_rationale": threat.decision_rationale,
+                **_triaged_detail(threat),
             }
         )
 

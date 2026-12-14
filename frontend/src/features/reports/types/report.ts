@@ -157,6 +157,9 @@ export interface ReportThreat {
   residualSeverity: string
   status: string
   countermeasures: ReportCountermeasure[]
+  triageStatus?: string
+  isDismissed?: boolean
+  dismissalReason?: string
 }
 
 export interface ReportTriagedThreat {
@@ -167,6 +170,14 @@ export interface ReportTriagedThreat {
   flowLabel?: string
   triageStatus: string
   decisionRationale: string
+  threatDescription?: string
+  strideCategory?: string | null
+  taxonomyEntries?: ReportThreatTaxonomyEntry[]
+  inherentSeverity?: string
+  residualSeverity?: string
+  status?: string
+  isDismissed?: boolean
+  dismissalReason?: string
 }
 
 export interface ReportThreatAnalysis {

@@ -45,8 +45,12 @@ export function exportThreatsCSV(data: ReportData, modelName: string): void {
     'Residual Severity',
     'Status',
     'Component / Data Flow',
+    'Triage Status',
+    'Dismissed',
+    'Dismissal Reason',
   ]
-  const rows = flattenThreats(data).map(({ threat, context }) => [
+  // Active threats first, then the triaged ones (dismissed or otherwise set aside), so the file holds the whole register.
+  const active = flattenThreats(data).map(({ threat, context }) => [
     threat.threatName,
     threat.threatDescription,
     threat.strideCategory ?? '',
@@ -55,7 +59,24 @@ export function exportThreatsCSV(data: ReportData, modelName: string): void {
     threat.residualSeverity,
     threat.status,
     context,
+    threat.triageStatus ?? '',
+    threat.isDismissed ? 'Yes' : 'No',
+    threat.dismissalReason ?? '',
   ])
+  const triaged = data.threatAnalysis.triagedThreats.map(t => [
+    t.threatName,
+    t.threatDescription ?? '',
+    t.strideCategory ?? '',
+    (t.taxonomyEntries ?? []).map(e => formatTaxonomyEntryLabel(e)).join('; '),
+    t.inherentSeverity ?? '',
+    t.residualSeverity ?? '',
+    t.status ?? '',
+    t.componentName ?? t.flowLabel ?? '',
+    t.triageStatus,
+    t.isDismissed ? 'Yes' : 'No',
+    t.dismissalReason ?? '',
+  ])
+  const rows = [...active, ...triaged]
   downloadCsv(`${slugify(modelName)}-threats.csv`, headers, rows)
 }
 
