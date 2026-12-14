@@ -104,6 +104,36 @@ def _build_metadata(threat_model):
     }
 
 
+_VALID_VALIDITY = ("unconfirmed", "confirmed", "rejected")
+
+
+def normalize_assumptions(raw):
+    """Return the assumptions list in the shape the report front end expects.
+
+    Direct database writes and older imports have stored bare strings and objects missing
+    id, validity or topics, and one such entry made the whole Reports tab fail. Each entry
+    is coerced to {id, description, validity, topics}; nothing is dropped, and a bare string
+    or a missing validity reads as unconfirmed, the safe reading.
+    """
+    out = []
+    for i, item in enumerate(raw or [], start=1):
+        if isinstance(item, str):
+            item = {"description": item}
+        elif not isinstance(item, dict):
+            item = {"description": str(item)}
+        validity = item.get("validity")
+        topics = item.get("topics")
+        out.append(
+            {
+                "id": str(item.get("id") or f"a{i}"),
+                "description": str(item.get("description") or ""),
+                "validity": validity if validity in _VALID_VALIDITY else "unconfirmed",
+                "topics": [str(t) for t in topics] if isinstance(topics, list) else [],
+            }
+        )
+    return out
+
+
 def _build_scope(threat_model):
     """Build scope section."""
     out_of_scope = list(threat_model.out_of_scope_items.values("id", "name", "reason"))
@@ -123,7 +153,7 @@ def _build_scope(threat_model):
     return {
         "description": threat_model.description,
         "scope_locked": threat_model.scope_locked,
-        "assumptions": threat_model.assumptions or [],
+        "assumptions": normalize_assumptions(threat_model.assumptions),
         "out_of_scope_items": out_of_scope,
         "referenced_models": referenced_models,
     }
